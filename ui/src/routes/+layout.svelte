@@ -21,7 +21,8 @@
 		applyArtworkAccent,
 		prewarmArtworkAccent,
 		refreshArtworkAccent,
-		initTheme
+		initTheme,
+		backdropOn
 	} from '$lib/theme.svelte';
 	import { loadAppIcon } from '$lib/appicon.svelte';
 	import { watchLimusic } from '$lib/limusic.svelte';
@@ -292,6 +293,7 @@
 					.h}px;box-shadow:0 0 0 100vmax var(--background)"
 			></div>
 		{/if}
+		{#if backdropOn()}<div aria-hidden="true" class="app-backdrop"></div>{/if}
 		<ResizeBorders />
 		<Titlebar />
 		<!-- relative: the queue and lyrics panels are absolute overlays inside it (see QueuePanel). -->

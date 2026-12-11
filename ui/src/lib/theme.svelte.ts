@@ -19,6 +19,8 @@ import { hexToHsv, hexToOklch, isLight } from './color';
 import { artworkAccent, toAccent, warmAccent } from './artcolor';
 import {
 	allowFontFile,
+	backgroundImagePath,
+	setBackgroundImage,
 	getMatugenTheme,
 	linkSyncLook,
 	onMatugenThemeChanged,
@@ -42,7 +44,7 @@ type Theme = { id: ThemeId; label: string; color: string };
 
 export const THEMES: Theme[] = [
 	{ id: 'default', label: 'Default', color: 'oklch(0.514 0.222 16.935)' },
-	{ id: 'catppuccin', label: 'Catppuccin', color: 'oklch(0.5547 0.2503 297.0156)' },
+	{ id: 'catppuccin', label: 'Catppuccin', color: '#cba6f7' },
 	{ id: 'tokyonight', label: 'Tokyo Night', color: 'oklch(0.3593 0.0513 273.1802)' },
 	{ id: 'caffeine', label: 'Caffeine', color: 'oklch(0.4341 0.0392 41.9938)' },
 	{ id: 'neon', label: 'Neon', color: 'oklch(0.6726 0.2904 341.4084)' },
@@ -173,7 +175,20 @@ export const appearance = $state({
 	...LYRICS_DEFAULTS,
 	/** Lyrics highlight the whole line as it is sung instead of sweeping word by word. For anyone
 	 *  who reads better without the words lighting up one at a time, whatever the style above. */
-	lyricsWholeLine: false
+	lyricsWholeLine: false,
+	/** How see-through the app's surfaces (sidebar, player bar, titlebar, cards) are, 0–80 %. 0 is
+	 *  the solid theme. Anything above lets the backdrop (a picked image or the accent glow) show. */
+	transparency: 0,
+	/** Blur on the background image, in px. */
+	bgBlur: 0,
+	/** How much the theme's background colour is laid over the image, 0–90 %, so text stays legible. */
+	bgDim: 40,
+	/** Frosted, refractive "liquid glass" surfaces: blur and saturate whatever is behind them, with
+	 *  a light rim and sheen. Needs something behind it, so it turns the backdrop on. */
+	liquidGlass: false,
+	/** Blur the page behind an open dialog instead of only darkening it. Costs a full-window blur
+	 *  every time the page under it repaints (#341), so it is opt-in. */
+	dialogBlur: false
 });
 
 export type LyricsAnim = 'bounce' | 'float' | 'wave' | 'pop' | 'slide' | 'none';
@@ -184,6 +199,64 @@ export const LYRICS_STYLES: LyricsStyle[] = ['feather', 'accent', 'crisp', 'word
 export function setAppearance(patch: Partial<typeof appearance>): void {
 	Object.assign(appearance, patch);
 	localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
+	if (SURFACE_KEYS.some((k) => k in patch)) applySurfaces();
+}
+
+// --- Backdrop, transparency and glass ------------------------------------------------------------
+// A picked image (copied into app data by Rust, so the original can move) or, with none, a glow
+// mixed from the theme's accent colours, drawn under the whole app. The surfaces over it turn
+// translucent by `transparency`; layout.css does that by remixing the tokens on <body> from the
+// solid ones <html> keeps, so every preset, the custom accent and the artwork tint all carry over.
+
+const SURFACE_KEYS = ['transparency', 'bgBlur', 'bgDim', 'liquidGlass', 'dialogBlur'] as const;
+
+/** The background image, as a URL the page can load. `null` when none is set. */
+export const backdrop = $state<{ src: string | null }>({ src: null });
+
+/** Is anything drawn under the app? The image, or the glow translucency and glass need. */
+export const backdropOn = () =>
+	!!backdrop.src || appearance.liquidGlass || appearance.transparency > 0;
+
+function applySurfaces(): void {
+	const root = document.documentElement;
+	const solid = 100 - appearance.transparency;
+	// Cards and menus stay a little more solid than the frame, so text on them stays legible.
+	const card = Math.min(100, solid + 12);
+	const blurred = appearance.liquidGlass || appearance.dialogBlur;
+	const popover = Math.max(solid, blurred ? 78 : 94);
+	root.style.setProperty('--surface-alpha', `${solid}%`);
+	root.style.setProperty('--card-alpha', `${card}%`);
+	root.style.setProperty('--popover-alpha', `${popover}%`);
+	root.style.setProperty('--bg-blur', `${appearance.bgBlur}px`);
+	root.style.setProperty('--bg-dim', `${appearance.bgDim}%`);
+	root.style.setProperty('--bg-image', backdrop.src ? `url("${backdrop.src}")` : 'none');
+	root.classList.toggle('has-backdrop', backdropOn());
+	root.classList.toggle('has-bg-image', !!backdrop.src);
+	root.classList.toggle('translucent', appearance.transparency > 0);
+	root.classList.toggle('liquid-glass', appearance.liquidGlass);
+	root.classList.toggle('dialog-blur', appearance.dialogBlur);
+}
+
+// Same path on every replace, so bust the webview's cache or it redraws the old picture.
+const toSrc = (path: string | null) => (path ? `${convertFileSrc(path)}?v=${Date.now()}` : null);
+
+async function loadBackdrop(): Promise<void> {
+	try {
+		backdrop.src = toSrc(await backgroundImagePath());
+	} catch (e) {
+		logUi('error', `Background image: ${String(e)}`);
+		backdrop.src = null;
+	}
+	applySurfaces();
+}
+
+/** Set the background to a file the user picked, or clear it with `null`. Throws for the caller. */
+export async function chooseBackground(path: string | null): Promise<void> {
+	backdrop.src = toSrc(await setBackgroundImage(path));
+	// A first image with everything solid only shows in the content area: let the frame through a
+	// little so it reads as a background, not a picture behind the page.
+	if (backdrop.src && appearance.transparency === 0) setAppearance({ transparency: 25 });
+	else applySurfaces();
 }
 
 /**
@@ -667,7 +740,9 @@ export function initTheme(): void {
 			'theaterClock',
 			'enhancedLyrics',
 			'enhancedLyricsLineSync',
-			'lyricsWholeLine'
+			'lyricsWholeLine',
+			'liquidGlass',
+			'dialogBlur'
 		] as const) {
 			if (typeof saved?.[k] === 'boolean') appearance[k] = saved[k];
 		}
@@ -681,6 +756,11 @@ export function initTheme(): void {
 		if (typeof saved?.lyricsAnimStrength === 'number') {
 			appearance.lyricsAnimStrength = Math.min(200, Math.max(25, saved.lyricsAnimStrength));
 		}
+		const clamp = (v: unknown, lo: number, hi: number) =>
+			typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
+		appearance.transparency = clamp(saved?.transparency, 0, 80) ?? appearance.transparency;
+		appearance.bgBlur = clamp(saved?.bgBlur, 0, 40) ?? appearance.bgBlur;
+		appearance.bgDim = clamp(saved?.bgDim, 0, 90) ?? appearance.bgDim;
 		if (typeof saved?.lyricsGlow === 'number') {
 			appearance.lyricsGlow = Math.min(100, Math.max(0, saved.lyricsGlow));
 		}
@@ -688,6 +768,8 @@ export function initTheme(): void {
 		// unparseable — keep the defaults
 	}
 	apply();
+	applySurfaces();
+	loadBackdrop();
 	if (appearance.matugen) syncMatugen();
 	// Async (each file needs its URL granted first), so the app paints in the fallback font for a
 	// frame or two before a loaded font swaps in.

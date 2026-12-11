@@ -592,6 +592,10 @@ export const setAppIcon = (path: string | null) => invoke<void>('set_app_icon', 
 export const appIconPath = () => invoke<string | null>('app_icon_path');
 
 /** Grant the webview a URL for one font file the user picked, so `@font-face` can load it. */
+export const setBackgroundImage = (path: string | null) =>
+	invoke<string | null>('set_background_image', { path });
+export const backgroundImagePath = () => invoke<string | null>('background_image_path');
+
 export const allowFontFile = (path: string) => invoke<void>('allow_font_file', { path });
 
 // --- global hotkeys -------------------------------------------------------------------------

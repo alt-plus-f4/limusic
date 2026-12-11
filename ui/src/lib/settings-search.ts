@@ -98,6 +98,18 @@ const TABLE: [SettingsTab, K | null, Row[]][] = [
 	],
 	[
 		'themes',
+		'settings.sections.backdrop',
+		[
+			['settings.themes.background_image', 'settings.themes.background_image_hint'],
+			['settings.themes.background_blur', 'settings.themes.background_blur_hint', 'settings.themes.background_image'],
+			['settings.themes.background_dim', 'settings.themes.background_dim_hint', 'settings.themes.background_image'],
+			['settings.themes.transparency', 'settings.themes.transparency_hint'],
+			['settings.themes.liquid_glass', 'settings.themes.liquid_glass_hint'],
+			['settings.themes.dialog_blur', 'settings.themes.dialog_blur_hint']
+		]
+	],
+	[
+		'themes',
 		'settings.sections.typography',
 		[
 			['settings.themes.interface_font_label', 'settings.themes.interface_font_short_hint'],
@@ -233,6 +245,7 @@ const TABLE: [SettingsTab, K | null, Row[]][] = [
 			['settings.discord.line2', 'settings.discord.line2_hint'],
 			['settings.discord.cover', 'settings.discord.cover_hint'],
 			['settings.discord.badge', 'settings.discord.badge_hint', 'settings.discord.cover'],
+			['settings.discord.badge_url', 'settings.discord.badge_url_hint', 'settings.discord.badge'],
 			['settings.discord.line3', 'settings.discord.line3_hint', 'settings.discord.cover'],
 			['settings.discord.timestamps', 'settings.discord.timestamps_hint']
 		]

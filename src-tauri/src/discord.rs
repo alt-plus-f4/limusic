@@ -146,6 +146,10 @@ pub struct RpcConfig {
     /// Draw the Limusic badge in the corner of the artwork. Needs [`Self::cover`]: Discord renders
     /// `small_image` as a badge *over* the large one, and on its own it would become the artwork.
     badge: bool,
+    /// A public https image to draw as the badge instead of the bundled Limusic icon. Discord can
+    /// only fetch images from the internet, so a custom app icon picked from disk cannot reach the
+    /// card on its own: the user pastes a link to it here. Empty (or not https) keeps the default.
+    badge_url: String,
     /// Keep the card up while paused. Gated on playback having started at least once this session,
     /// so the queue restored at launch does not post a card for a track nobody played.
     show_paused: bool,
@@ -171,6 +175,7 @@ impl Default for RpcConfig {
             link_cover: false,
             timestamps: true,
             badge: true,
+            badge_url: String::new(),
             show_paused: false,
             hide_details: false,
             button1: "listen".into(),
@@ -694,7 +699,7 @@ impl Presence {
                 // the card's image.
                 if cfg.badge {
                     let name = if cfg.app_name.is_empty() { "Limusic" } else { &cfg.app_name };
-                    assets = assets.small_image(BADGE_URL).small_text(field(name));
+                    assets = assets.small_image(badge_image(&cfg.badge_url)).small_text(field(name));
                 }
                 act = act.assets(assets);
             }
@@ -863,6 +868,16 @@ fn button_for(kind: &str, t: &Track) -> Option<activity::Button<'static>> {
         _ => return None,
     };
     (url.len() <= MAX_BUTTON_URL).then(|| activity::Button::new(label, url))
+}
+
+/// The badge to send: the user's own image when it is a usable https URL, the bundled one otherwise.
+fn badge_image(custom: &str) -> String {
+    let url = custom.trim();
+    if url.starts_with("https://") && url.len() <= MAX_ASSET_URL {
+        url.to_string()
+    } else {
+        BADGE_URL.to_string()
+    }
 }
 
 fn now_ms() -> i64 {
@@ -1287,6 +1302,15 @@ mod tests {
 
         p.apply(Msg::Config(Box::new(RpcConfig::default())));
         assert_eq!(p.plan(), Act::Clear);
+    }
+
+    #[test]
+    fn a_custom_badge_url_replaces_the_bundled_one() {
+        assert_eq!(super::badge_image(""), super::BADGE_URL);
+        assert_eq!(super::badge_image("http://insecure.example/a.png"), super::BADGE_URL);
+        assert_eq!(super::badge_image(" https://i.imgur.com/x.png "), "https://i.imgur.com/x.png");
+        let long = format!("https://example.com/{}", "a".repeat(300));
+        assert_eq!(super::badge_image(&long), super::BADGE_URL);
     }
 
     #[test]

@@ -19,6 +19,7 @@
 	import { t } from '$lib/i18n.svelte';
 	import {
 		DISCORD_DEFAULTS,
+		badgeImage,
 		parseDiscordConfig,
 		type DiscordConfig,
 		type PreviewTrack
@@ -241,6 +242,13 @@
 							desc: t('settings.discord.badge_hint'),
 							control: badgeSwitch
 						})}
+						{#if cfg.badge}
+							{@render row_({
+								title: t('settings.discord.badge_url'),
+								desc: t('settings.discord.badge_url_hint'),
+								control: badgeUrlInput
+							})}
+						{/if}
 						{@render row_({
 							title: t('settings.discord.line3'),
 							desc: t('settings.discord.line3_hint'),
@@ -370,6 +378,20 @@
 		aria-label={t('settings.discord.app_name')}
 		spellcheck={false}
 	/>
+{/snippet}
+
+{#snippet badgeUrlInput()}
+	<div class="flex items-center gap-1.5">
+		<Input
+			class="w-48"
+			value={cfg.badge_url}
+			oninput={(e) => set({ badge_url: e.currentTarget.value })}
+			placeholder="https://…/icon.png"
+			aria-label={t('settings.discord.badge_url')}
+			aria-invalid={cfg.badge_url.trim() !== '' && !badgeImage(cfg.badge_url)}
+			spellcheck={false}
+		/>
+	</div>
 {/snippet}
 
 {#snippet line1Picker()}{@render picker(cfg.line1, LINE1_OPTIONS, CONTENT, t('settings.discord.line1'), (v) => set({ line1: v }))}{/snippet}

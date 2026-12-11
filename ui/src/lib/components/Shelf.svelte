@@ -54,7 +54,8 @@
 		icon,
 		rich = true,
 		queueAll = true,
-		size = 'medium'
+		size = 'medium',
+		featured = false
 	}: {
 		title?: string;
 		items: BrowseItem[];
@@ -77,6 +78,9 @@
 		queueAll?: boolean;
 		/** Card width, set in Edit home. Rows of songs and community cards keep their own. */
 		size?: CardSize;
+		/** Draw this shelf a size up from everything else (home's "Listen again"): wider cards and
+		 *  two song columns per screen instead of three. */
+		featured?: boolean;
 	} = $props();
 
 	// A shelf is only worth a form of its own when it's overwhelmingly one kind of thing. Below the
@@ -130,11 +134,13 @@
 	// columns of rows, so they take a share of the rail; everything else is a card of `size` width,
 	// a playlist's a rem wider for the stack showing behind it. Inline widths, not w-* classes: a
 	// stale dev stylesheet that hasn't generated one collapses the card to its artwork's size.
-	const SONG_SLOT = 'basis-full sm:basis-1/2 xl:basis-1/3';
+	const SONG_SLOT = $derived(featured ? 'basis-full lg:basis-1/2' : 'basis-full sm:basis-1/2 xl:basis-1/3');
 	const WIDTH: Record<CardSize, number> = { small: 8, medium: 10, large: 13 };
-	const cardWidth = (playlist = false) => `width:${WIDTH[size] + (playlist ? 1 : 0)}rem`;
+	// Featured: about 40% wider, so a "Listen again" shelf reads as the first thing on the page.
+	const base = $derived(featured ? Math.round(WIDTH[size] * 1.4) : WIDTH[size]);
+	const cardWidth = (playlist = false) => `width:${base + (playlist ? 1 : 0)}rem`;
 	// A card is about its width plus 7.5rem of heading, caption and padding.
-	const height = $derived(mode === 'song' ? '17rem' : `${WIDTH[size] + 7.5}rem`);
+	const height = $derived(mode === 'song' ? '17rem' : `${base + 7.5}rem`);
 
 	let row = $state<HTMLDivElement | null>(null);
 	let canLeft = $state(false);
@@ -155,7 +161,7 @@
 	function firstScreen() {
 		if (mode === 'song') return others.length + 4; // at most three columns show, plus one
 		if (community) return 5; // at most four show
-		const pitch = (WIDTH[size] + (mode === 'playlist' ? 1 : 0) + 0.5) * REM;
+		const pitch = ((featured ? Math.round(WIDTH[size] * 1.4) : WIDTH[size]) + (mode === 'playlist' ? 1 : 0) + 0.5) * REM;
 		return Math.ceil(window.innerWidth / pitch) + 1;
 	}
 	// ponytail: grow-only. A rail someone scrolled to the end keeps all its cards until the page is
@@ -215,7 +221,7 @@
      shelves caps that at a screenful. The intrinsic size is a shelf of this form (heading + row);
      the `auto` keyword swaps in the real size once measured, so the scrollbar stays put. -->
 <section
-	class="[content-visibility:auto]"
+	class="[content-visibility:auto] {featured ? 'shelf-featured' : ''}"
 	style="contain-intrinsic-size: auto {height};"
 >
 	{#if title || onMore}

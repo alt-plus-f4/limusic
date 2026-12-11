@@ -751,6 +751,76 @@ pub async fn set_app_icon(app: tauri::AppHandle, path: Option<String>) -> Result
     Ok(())
 }
 
+// --- background image ------------------------------------------------------------------------
+
+const BG_EXTS: [&str; 5] = ["png", "jpg", "jpeg", "webp", "gif"];
+
+/// The stored background, whatever its extension. Copied into app data like the custom icon, so
+/// moving or deleting the original never leaves the theme pointing at nothing.
+fn background_file(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    let dir = app.path().app_data_dir().ok()?;
+    BG_EXTS.iter().map(|e| dir.join(format!("background.{e}"))).find(|p| p.is_file())
+}
+
+/// Grant a stored background to the asset protocol so the page can draw it.
+fn grant_background(app: &tauri::AppHandle, p: &std::path::Path) -> Result<String, String> {
+    use tauri::Manager;
+    let scope = app.asset_protocol_scope();
+    scope.allow_file(p).map_err(|e| e.to_string())?;
+    if let Ok(real) = p.canonicalize() {
+        let _ = scope.allow_file(real);
+    }
+    Ok(p.to_string_lossy().into_owned())
+}
+
+/// Set the theme's background image to a file the user picked, or clear it with `None`. Returns
+/// the stored copy's path (granted), for the page to draw.
+#[tauri::command]
+pub async fn set_background_image(
+    app: tauri::AppHandle,
+    path: Option<String>,
+) -> Result<Option<String>, String> {
+    use tauri::Manager;
+    let dir = app.path().app_data_dir().map_err(|_| "no app data directory")?;
+    // Whatever was there goes first: a new pick may have another extension than the old one.
+    for e in BG_EXTS {
+        let old = dir.join(format!("background.{e}"));
+        match std::fs::remove_file(&old) {
+            Ok(()) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(format!("couldn't remove the old background: {err}")),
+        }
+    }
+    let Some(src) = path else { return Ok(None) };
+    let src = std::path::Path::new(&src);
+    let ext = src.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
+    if !BG_EXTS.contains(&ext.as_str()) {
+        return Err("use a PNG, JPEG, WebP or GIF image".into());
+    }
+    let len = std::fs::metadata(src).map_err(|e| format!("couldn't read that image: {e}"))?.len();
+    if len > 40 * 1024 * 1024 {
+        return Err("that image is too big; use one under 40 MB".into());
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| format!("couldn't save the background: {e}"))?;
+    let dest = dir.join(format!("background.{ext}"));
+    let tmp = dest.with_extension(format!("{ext}.tmp"));
+    std::fs::copy(src, &tmp).and_then(|_| std::fs::rename(&tmp, &dest)).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("couldn't save the background: {e}")
+    })?;
+    grant_background(&app, &dest).map(Some)
+}
+
+/// The stored background image's path, granted to the asset protocol. `None` when there is none.
+#[tauri::command]
+pub async fn background_image_path(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    match background_file(&app) {
+        Some(p) => grant_background(&app, &p).map(Some),
+        None => Ok(None),
+    }
+}
+
 /// The custom icon's path, granted to the asset protocol so the in-app logo can render it. `None`
 /// when the bundled icon is in use.
 #[tauri::command]
@@ -3566,7 +3636,7 @@ pub async fn release_notes() -> Result<Vec<ReleaseNote>, String> {
         prerelease: bool,
     }
     let releases: Vec<GhRelease> = crate::http::client()
-        .get("https://api.github.com/repos/SimoHypers/limusic/releases?per_page=20")
+        .get("https://api.github.com/repos/alt-plus-f4/limusic/releases?per_page=20")
         .header("User-Agent", concat!("Limusic/", env!("CARGO_PKG_VERSION")))
         .header("Accept", "application/vnd.github+json")
         .timeout(std::time::Duration::from_secs(15))
@@ -3623,7 +3693,7 @@ pub fn can_self_update(app: tauri::AppHandle) -> bool {
 /// the release workflows move it to the newest release candidate, or to the newest release once that
 /// is ahead, so the URL never changes.
 const BETA_MANIFEST: &str =
-    "https://github.com/SimoHypers/limusic/releases/download/beta/latest.json";
+    "https://github.com/alt-plus-f4/limusic/releases/download/beta/latest.json";
 
 /// What the updater plugin's own `check` command returns, so the UI can wrap it in the plugin's
 /// `Update` class and install it the usual way.

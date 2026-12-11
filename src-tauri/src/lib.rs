@@ -1619,6 +1619,8 @@ pub fn run() {
             commands::storage_usage,
             commands::set_app_icon,
             commands::app_icon_path,
+            commands::set_background_image,
+            commands::background_image_path,
             commands::get_account,
             commands::get_account_identities,
             commands::switch_account,

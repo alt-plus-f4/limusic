@@ -470,6 +470,7 @@
 						size={personal.home.cards}
 						community={block.shelf.kind === 'community'}
 						icon={block.shelf.kind === 'listen_again' ? IterationCcwIcon : undefined}
+						featured={block.shelf.kind === 'listen_again'}
 						onMore={block.shelf.moreBrowseId ? () => showMore(block.shelf!) : undefined}
 					/>
 				{:else if block.key === SHORTCUTS}

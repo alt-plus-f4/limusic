@@ -33,6 +33,9 @@ export interface DiscordConfig {
 	/** The Limusic badge in the artwork's corner. Needs `cover`: on its own `small_image` is not a
 	 *  badge, it becomes the card's image. */
 	badge: boolean;
+	/** A public https image for the badge. Empty keeps the bundled Limusic icon. Mirrors
+	 *  `badge_image` in `discord.rs`. */
+	badge_url: string;
 	/** Keep the card up while paused. The backend also requires playback to have started once this
 	 *  session, so the queue restored at launch never posts one. */
 	show_paused: boolean;
@@ -58,6 +61,7 @@ export const DISCORD_DEFAULTS: DiscordConfig = {
 	link_cover: false,
 	timestamps: true,
 	badge: true,
+	badge_url: '',
 	show_paused: false,
 	hide_details: false,
 	button1: 'listen',
@@ -142,3 +146,9 @@ export const BUTTON_LABELS: Record<string, string> = {
 	artist: 'View artist',
 	app: 'Get Limusic'
 };
+
+/** The badge Discord will draw: the user's https link, or `null` for the bundled one. */
+export function badgeImage(url: string | undefined): string | null {
+	const u = (url ?? '').trim();
+	return u.startsWith('https://') && u.length <= 256 ? u : null;
+}

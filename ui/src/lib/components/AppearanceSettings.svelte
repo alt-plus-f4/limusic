@@ -58,6 +58,8 @@
 		fileFamily,
 		addFontFile,
 		removeFontFile,
+		backdrop,
+		chooseBackground,
 		registerFontFiles,
 		onAccent,
 		type Custom
@@ -240,6 +242,33 @@
 		}
 	}
 
+	// --- Background image -------------------------------------------------------------------------
+	async function pickBackground() {
+		try {
+			const picked = await open({
+				title: t('settings.themes.background_image_dialog'),
+				filters: [
+					{
+						name: t('settings.themes.background_image_filter'),
+						extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif']
+					}
+				]
+			});
+			if (typeof picked !== 'string') return;
+			await chooseBackground(picked);
+		} catch (e) {
+			toast.error(String(e));
+		}
+	}
+
+	async function clearBackground() {
+		try {
+			await chooseBackground(null);
+		} catch (e) {
+			toast.error(String(e));
+		}
+	}
+
 	async function resetAppIcon() {
 		try {
 			await chooseAppIcon(null);
@@ -417,6 +446,48 @@
 					title: t('settings.themes.now_playing_pill'),
 					desc: t('settings.themes.now_playing_pill_hint'),
 					control: nowPlayingPillSwitch
+				})}
+			</div>
+		</section>
+
+		<section class={GROUP}>
+			<h3 class={LABEL}>{t('settings.sections.backdrop')}</h3>
+			<div data-settings-card class={CARD}>
+				{@render row({
+					title: t('settings.themes.background_image'),
+					desc: t('settings.themes.background_image_hint'),
+					control: backgroundButtons
+				})}
+				{#if backdrop.src}
+					{@render row({
+						title: t('settings.themes.background_blur'),
+						desc: t('settings.themes.background_blur_hint'),
+						control: bgBlurValue,
+						below: bgBlurSlider
+					})}
+					{@render row({
+						title: t('settings.themes.background_dim'),
+						desc: t('settings.themes.background_dim_hint'),
+						control: bgDimValue,
+						below: bgDimSlider
+					})}
+				{/if}
+				{@render row({
+					title: t('settings.themes.transparency'),
+					desc: t('settings.themes.transparency_hint'),
+					control: transparencyValue,
+					below: transparencySlider
+				})}
+				{@render row({
+					title: t('settings.themes.liquid_glass'),
+					badge: t('settings.themes.experimental'),
+					desc: t('settings.themes.liquid_glass_hint'),
+					control: liquidGlassSwitch
+				})}
+				{@render row({
+					title: t('settings.themes.dialog_blur'),
+					desc: t('settings.themes.dialog_blur_hint'),
+					control: dialogBlurSwitch
 				})}
 			</div>
 		</section>
@@ -894,6 +965,67 @@
 		{/each}
 	</div>
 {/snippet}
+
+{#snippet backgroundButtons()}
+	<div class="flex shrink-0 items-center gap-2">
+		{#if backdrop.src}
+			<img src={backdrop.src} alt="" class="h-7 w-11 rounded object-cover" />
+		{/if}
+		<Button variant="outline" size="sm" onclick={pickBackground}>
+			{t('settings.themes.background_image_pick')}
+		</Button>
+		<Button variant="ghost" size="sm" disabled={!backdrop.src} onclick={clearBackground}>
+			{t('common.reset')}
+		</Button>
+	</div>
+{/snippet}
+{#snippet bgBlurValue()}<span class="text-sm tabular-nums text-muted-foreground">{appearance.bgBlur}px</span>{/snippet}
+{#snippet bgBlurSlider()}
+	<Slider
+		type="single"
+		aria-label={t('settings.themes.background_blur')}
+		max={40}
+		step={1}
+		value={appearance.bgBlur}
+		onValueChange={(v) => setAppearance({ bgBlur: v })}
+	/>
+{/snippet}
+{#snippet bgDimValue()}<span class="text-sm tabular-nums text-muted-foreground">{appearance.bgDim}%</span>{/snippet}
+{#snippet bgDimSlider()}
+	<Slider
+		type="single"
+		aria-label={t('settings.themes.background_dim')}
+		max={90}
+		step={1}
+		value={appearance.bgDim}
+		onValueChange={(v) => setAppearance({ bgDim: v })}
+	/>
+{/snippet}
+{#snippet transparencyValue()}<span class="text-sm tabular-nums text-muted-foreground">{appearance.transparency}%</span>{/snippet}
+{#snippet transparencySlider()}
+	<Slider
+		type="single"
+		aria-label={t('settings.themes.transparency')}
+		max={80}
+		step={1}
+		value={appearance.transparency}
+		onValueChange={(v) => setAppearance({ transparency: v })}
+	/>
+{/snippet}
+{#snippet liquidGlassSwitch()}<Switch
+		checked={appearance.liquidGlass}
+		onCheckedChange={(on) =>
+			// Glass over a solid frame is invisible: give it something to show the first time.
+			setAppearance(
+				on && appearance.transparency === 0
+					? { liquidGlass: on, transparency: 35 }
+					: { liquidGlass: on }
+			)}
+	/>{/snippet}
+{#snippet dialogBlurSwitch()}<Switch
+		checked={appearance.dialogBlur}
+		onCheckedChange={(on) => setAppearance({ dialogBlur: on })}
+	/>{/snippet}
 
 {#snippet appIconButtons()}
 	<div class="flex shrink-0 items-center gap-2">

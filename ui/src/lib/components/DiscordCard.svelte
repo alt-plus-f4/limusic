@@ -12,11 +12,11 @@
 	import { MoreHorizontalIcon, MusicNote01Icon } from '@hugeicons/core-free-icons';
 	import { t } from '$lib/i18n.svelte';
 	import { thumb } from '$lib/thumb';
-	// The bundled logo, not `appIcon.src`: the badge Rust sends is a fixed URL to the repo's own
-	// icon, so a user who replaced their app icon (#173) must not see that reflected here.
+	// The bundled logo unless the user gave the badge a public link: Discord can't fetch a local
+	// app icon (#173), so the link is the only way a custom icon reaches the card.
 	import limusicLogo from '$lib/assets/favicon.svg';
 	import type { DiscordConfig, PreviewTrack } from '$lib/discord';
-	import { cardText, cardLink, BUTTON_LABELS } from '$lib/discord';
+	import { cardText, cardLink, badgeImage, BUTTON_LABELS } from '$lib/discord';
 
 	let {
 		cfg,
@@ -83,6 +83,7 @@
 
 	const art = $derived(thumb(track.thumbnail, 128));
 	const badge = $derived(cfg.cover && cfg.badge);
+	const badgeSrc = $derived(badgeImage(cfg.badge_url) ?? limusicLogo);
 	const pct = $derived(duration > 0 ? Math.min(100, (position / duration) * 100) : 0);
 
 	function clock(secs: number) {
@@ -128,7 +129,7 @@
 				{#if badge}
 					<!-- Discord draws `small_image` as a circle clipped to the artwork's bottom-right. -->
 					<img
-						src={limusicLogo}
+						src={badgeSrc}
 						alt=""
 						class="absolute -right-1 -bottom-1 size-[22px] rounded-full ring-2 ring-[#232428]"
 						draggable="false"
