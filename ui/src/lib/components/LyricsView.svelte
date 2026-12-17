@@ -113,7 +113,7 @@
 	 *  edge, so the turns read at a glance. A side panel is too narrow to give any width away. */
 	const duet = $derived(!!voice?.some((v) => v.far));
 	/** The singer's name above the first line of each turn (#768). Null for a lyric that names
-	 *  nobody, which is every lyric but some of Limusic's. */
+	 *  nobody, which is every lyric but some of VAMusic's. */
 	const turn = $derived(lyrics?.synced ? turns(lyrics.lines, lyrics.singers) : null);
 	const enhanced = $derived(appearance.enhancedLyrics);
 	/** The whole line lights up as it is sung: the word markup stays, so the background vocals,
@@ -777,7 +777,7 @@
 				</Popover.Content>
 			</Popover.Root>
 		{/if}
-		<!-- Only on the user's own Limusic lyric, so most songs never show it. -->
+		<!-- Only on the user's own VAMusic lyric, so most songs never show it. -->
 		<LyricsFileButton {lyrics} {track} />
 	</div>
 {/if}

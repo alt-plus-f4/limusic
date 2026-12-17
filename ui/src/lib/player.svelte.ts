@@ -1641,6 +1641,7 @@ export const ui = $state({
 	backupMode: null as 'export' | 'restore' | null, // the backup dialog, in the direction it was opened
 	paletteOpen: false, // the Ctrl+K search palette
 	theaterOpen: false, // fullscreen theater view (artwork + lyrics and/or queue)
+	fullscreenOpen: false, // Apple Music style fullscreen player (artwork + live lyrics)
 	recapOpen: false, // the year's Recap, a full-window story over the app (Recap.svelte)
 	shortcutsOpen: false, // the Ctrl+H (⌘/ on macOS) keyboard-shortcuts list
 	channelPickerOpen: false,

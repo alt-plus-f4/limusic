@@ -23,10 +23,11 @@ use crate::state::AppState;
 
 pub const LABEL: &str = "mini";
 
-/// Logical sizes of the widget, full and compact (#301). Not user-resizable: it's a pill, not a
-/// window you arrange, and its own shrink/expand button is the only way between the two.
-const FULL: (f64, f64) = (560.0, 180.0);
-const COMPACT: (f64, f64) = (320.0, 88.0);
+/// Logical sizes of the widget, Apple Music style: "full" is the tall card with live lyrics under
+/// the cover, "compact" the square artwork card. Not user-resizable; the widget's lyrics button
+/// switches between the two, and the layout follows the window's height.
+const FULL: (f64, f64) = (340.0, 620.0);
+const COMPACT: (f64, f64) = (340.0, 340.0);
 /// `"true"` while the user wants it compact. Sticky: the widget reopens at the size it was left.
 const COMPACT_KEY: &str = "mini_compact";
 /// Inset from the screen edge the first time it opens.
@@ -46,11 +47,11 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
     } else {
         let (w, h) = size(app);
         let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
-            // Distinct from the main window's "Limusic" so compositor window rules (niri, KDE) can
+            // Distinct from the main window's "VAMusic" so compositor window rules (niri, KDE) can
             // match it, and set here because they only read the title the window is created with
             // (#362). Deliberately untranslated: a localised title breaks the rule on a language
             // switch. The app_id can't differ instead, GTK sets that once per process.
-            .title("Limusic Mini Player")
+            .title("VAMusic Mini Player")
             .inner_size(w, h)
             .resizable(false)
             .decorations(false)

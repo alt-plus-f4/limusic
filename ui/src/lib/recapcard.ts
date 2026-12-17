@@ -3,7 +3,7 @@
 // page, and a DOM-to-SVG copy taints the canvas on WebKit. Covers load with CORS (googleusercontent
 // and ytimg allow it, see `artroom.svelte.ts`); anything else is never drawn, so the canvas can't
 // taint and `toBlob` can't throw.
-// Limusic's own look, the same for everyone whatever their theme: lime field, ink and red. The
+// VAMusic's own look, the same for everyone whatever their theme: lime field, ink and red. The
 // image leaves the app, and a card people recognise in a feed is the point of it.
 import { NOTE, RIND } from './components/LogoMark.svelte';
 
@@ -168,7 +168,7 @@ export async function drawCard(d: Card): Promise<Uint8Array> {
 	ctx.font = font(900, 54);
 	ctx.textAlign = 'left';
 	ctx.textBaseline = 'alphabetic';
-	ctx.fillText('Limusic', PAD + 92, 158);
+	ctx.fillText('VAMusic', PAD + 92, 158);
 	pill(ctx, d.heading.toLocaleUpperCase(), { right: W - PAD }, 138, font(800, 30), null, INK);
 
 	// The song of the year as a polaroid taped to the card, tilted, with its #1 sticker.

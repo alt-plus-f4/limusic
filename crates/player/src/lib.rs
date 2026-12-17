@@ -306,8 +306,8 @@ fn new_mpv(cache_dir: &str) -> Result<Mpv, Error> {
     // What the system mixer calls the stream. mpv's own names are "mpv" and `<media title> - mpv`,
     // and the media title of a proxied stream is the last segment of its loopback URL, so KDE's
     // mixer listed "e09087d13ce71f6d - mpv" (issue #409).
-    mpv.set_property("audio-client-name", "Limusic")?;
-    mpv.set_property("title", "Limusic")?;
+    mpv.set_property("audio-client-name", "VAMusic")?;
+    mpv.set_property("title", "VAMusic")?;
     mpv.set_property("gapless-audio", "yes")?;
     // mpv's native Matroska demuxer floors WebM DiscardPadding nanoseconds to Opus samples. For
     // values one nanosecond below a sample boundary (YouTube emits 6,833,333 ns), that leaves one
@@ -1302,9 +1302,41 @@ fn reverb_filter(
     filter
 }
 
+/// Whether this process's FFmpeg has the `rubberband` lavfi filter. Probed once: the linked
+/// FFmpeg cannot change while the app runs. mpv's own `rubberband` af is a separate build flag.
+fn lavfi_has_rubberband() -> bool {
+    #[cfg(test)]
+    if NO_RUBBERBAND.get() {
+        return false;
+    }
+    static HAS: OnceLock<bool> = OnceLock::new();
+    *HAS.get_or_init(|| validate_lavfi("lavfi=[rubberband=tempo=1]").is_ok())
+}
+
 fn lavfi_stretch(speed: f64, semitones: i32) -> String {
     if speed == 1.0 && semitones == 0 {
         return String::new();
+    }
+    if !lavfi_has_rubberband() {
+        // Homebrew's FFmpeg (and other builds) ship without librubberband, so the graph would
+        // fail with "No such filter: 'rubberband'" and slowed/nightcore would play nothing.
+        // Resample to shift pitch the way a record does, then let atempo (in every FFmpeg)
+        // correct the tempo to what was asked. atempo accepts 0.5..100; chain two below that.
+        let pitch = 2f64.powf(semitones as f64 / 12.0);
+        let rate = (48000.0 * pitch).round() as u32;
+        let mut tempo = speed / pitch;
+        let mut stages = Vec::new();
+        while tempo < 0.5 {
+            stages.push("atempo=0.5".to_owned());
+            tempo /= 0.5;
+        }
+        stages.push(format!("atempo={tempo}"));
+        let resample = if semitones != 0 {
+            format!("aresample=48000,asetrate={rate},aresample=48000,")
+        } else {
+            String::new()
+        };
+        return format!("{resample}{},", stages.join(","));
     }
     // FFmpeg exposes no engine option; its integer window passes EngineFiner | WindowShort to
     // Rubber Band's C API. These R3 options match the native short/shifted settings.

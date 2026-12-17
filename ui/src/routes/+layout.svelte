@@ -1,6 +1,6 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '$lib/assets/levi.png';
 	import { ModeWatcher, mode } from 'mode-watcher';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import {
@@ -53,6 +53,7 @@
 	import MiniPlayer from '$lib/components/MiniPlayer.svelte';
 	import NowPlaying from '$lib/components/NowPlaying.svelte';
 	import TheaterMode from '$lib/components/TheaterMode.svelte';
+	import FullscreenPlayer from '$lib/components/FullscreenPlayer.svelte';
 	import Recap from '$lib/components/Recap.svelte';
 	import VideoSurface from '$lib/components/VideoSurface.svelte';
 	import CommandPalette from '$lib/components/CommandPalette.svelte';
@@ -365,6 +366,7 @@
 	     long as it is mounted. Nothing playing means nothing to show, and that guard is also what
 	     closes it (and leaves fullscreen) when the queue runs out. -->
 	{#if ui.theaterOpen && playback.now}<TheaterMode />{/if}
+	{#if ui.fullscreenOpen && playback.now && !ui.theaterOpen}<FullscreenPlayer />{/if}
 	{#if ui.recapOpen}<Recap />{/if}
 
 	<CommandPalette />

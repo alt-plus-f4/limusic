@@ -5,7 +5,7 @@
 	// Every number is the stats page's own (`listening_stats` with an end), so the two never
 	// disagree. The only network is the top artists' photos (the stats page's cache) and covers.
 	//
-	// COLOUR: each slide is a field of its own colour with its own ink, Limusic's lime and red and a
+	// COLOUR: each slide is a field of its own colour with its own ink, VAMusic's lime and red and a
 	// few loud friends, not the theme's: this is an event, and it should not look like a settings
 	// page. Every colour here is set together with the text that sits on it (`--bg` with `--ink`,
 	// `--pop` with `--pop-ink`), so no theme can make a word unreadable.

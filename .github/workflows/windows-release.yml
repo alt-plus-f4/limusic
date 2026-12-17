@@ -464,9 +464,9 @@ jobs:
           RELEASE_ID="$(retry 3 gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)"
           [ -n "$RELEASE_ID" ] || { echo "::error::no release found for $TAG"; exit 1; }
 
-          EXE="target/release/bundle/nsis/limusic_${VERSION}_x64-setup.exe"
+          EXE="target/release/bundle/nsis/VAMusic_${VERSION}_x64-setup.exe"
           SIG="$EXE.sig"
-          MSI="$(ls target/release/bundle/msi/limusic_${VERSION}_*.msi 2>/dev/null | head -1 || true)"
+          MSI="$(ls target/release/bundle/msi/VAMusic_${VERSION}_*.msi 2>/dev/null | head -1 || true)"
 
           if [ ! -f "$EXE" ]; then
             echo "::error::expected installer not found: $EXE"; find target/release/bundle -maxdepth 2; exit 1

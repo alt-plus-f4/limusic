@@ -117,6 +117,91 @@ pub fn apply(app: &AppHandle) {
     }
     // The mini player is `skip_taskbar(true)` and undecorated, so its icon is never drawn.
     crate::tray::set_icon(app, &icon);
+    // macOS ignores a window's icon entirely: the Dock (and Cmd-Tab) draw NSApplication's.
+    #[cfg(target_os = "macos")]
+    set_dock_icon(app, custom_path(app));
+}
+
+/// Point the Dock at the picked image, or back at the bundle's icon with `None`.
+///
+/// A picked image is drawn into Apple's icon grid first: a 1024 canvas with an 824 body, rounded
+/// at the continuous-corner radius, so it sits in the Dock at the same size and shape as every
+/// other app instead of as a full-bleed square. AppKit wants the main thread; `apply` can run
+/// anywhere.
+#[cfg(target_os = "macos")]
+fn set_dock_icon(app: &AppHandle, path: Option<PathBuf>) {
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send, Encode, Encoding};
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Point {
+        x: f64,
+        y: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Size {
+        w: f64,
+        h: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Rect {
+        origin: Point,
+        size: Size,
+    }
+    unsafe impl Encode for Point {
+        const ENCODING: Encoding = Encoding::Struct("CGPoint", &[f64::ENCODING, f64::ENCODING]);
+    }
+    unsafe impl Encode for Size {
+        const ENCODING: Encoding = Encoding::Struct("CGSize", &[f64::ENCODING, f64::ENCODING]);
+    }
+    unsafe impl Encode for Rect {
+        const ENCODING: Encoding = Encoding::Struct("CGRect", &[Point::ENCODING, Size::ENCODING]);
+    }
+
+    const CANVAS: f64 = 1024.0;
+    const BODY: f64 = 824.0;
+    const RADIUS: f64 = 185.0;
+
+    let _ = app.run_on_main_thread(move || unsafe {
+        let ns_app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        if ns_app.is_null() {
+            return;
+        }
+        let mut icon: *mut AnyObject = std::ptr::null_mut();
+        if let Some(c) = path.and_then(|p| std::ffi::CString::new(p.to_string_lossy().as_bytes()).ok()) {
+            let s: *mut AnyObject = msg_send![class!(NSString), stringWithUTF8String: c.as_ptr()];
+            let alloc: *mut AnyObject = msg_send![class!(NSImage), alloc];
+            let src: *mut AnyObject = msg_send![alloc, initWithContentsOfFile: s];
+            if !src.is_null() {
+                let alloc: *mut AnyObject = msg_send![class!(NSImage), alloc];
+                icon = msg_send![alloc, initWithSize: Size { w: CANVAS, h: CANVAS }];
+                let inset = (CANVAS - BODY) / 2.0;
+                let body = Rect { origin: Point { x: inset, y: inset }, size: Size { w: BODY, h: BODY } };
+                let zero = Rect { origin: Point { x: 0.0, y: 0.0 }, size: Size { w: 0.0, h: 0.0 } };
+                let _: () = msg_send![icon, lockFocus];
+                let clip: *mut AnyObject = msg_send![
+                    class!(NSBezierPath),
+                    bezierPathWithRoundedRect: body,
+                    xRadius: RADIUS,
+                    yRadius: RADIUS
+                ];
+                let _: () = msg_send![clip, addClip];
+                // 2 = NSCompositingOperationSourceOver
+                let _: () = msg_send![src, drawInRect: body, fromRect: zero, operation: 2usize, fraction: 1.0f64];
+                let _: () = msg_send![icon, unlockFocus];
+                let _: () = msg_send![src, release];
+            }
+        }
+        // nil restores the icon from the app bundle.
+        let _: () = msg_send![ns_app, setApplicationIconImage: icon];
+        if !icon.is_null() {
+            // NSApplication keeps its own reference.
+            let _: () = msg_send![icon, release];
+        }
+    });
 }
 
 /// Straight-alpha RGBA to premultiplied BGRA, one `u32` per pixel (`0xAARRGGBB`, little-endian, so

@@ -1,8 +1,8 @@
-//! System-wide global hotkeys management for Limusic.
+//! System-wide global hotkeys management for VAMusic.
 //!
 //! Uses `tauri-plugin-global-shortcut` to listen for keyboard events at the OS level
 //! (e.g. Windows `RegisterHotKey`), allowing users to control playback even when
-//! Limusic is minimized to the system tray or running in the background.
+//! VAMusic is minimized to the system tray or running in the background.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -197,7 +197,7 @@ impl HotkeysManager {
 }
 
 /// The action in `limusic-app --hotkey <action>`, sent to the running instance. Wayland compositors
-/// don't pass keys to the X11 grab the shortcuts use unless a Limusic window has focus (Hyprland,
+/// don't pass keys to the X11 grab the shortcuts use unless a VAMusic window has focus (Hyprland,
 /// GNOME), so there the desktop binds the key to this command instead.
 pub fn action_from_args(args: &[String]) -> Option<HotkeyAction> {
     let i = args.iter().position(|a| a == "--hotkey")?;

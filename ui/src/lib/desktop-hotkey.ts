@@ -1,4 +1,4 @@
-// What Settings copies for a shortcut on Wayland, where the X11 grab only fires while a Limusic
+// What Settings copies for a shortcut on Wayland, where the X11 grab only fires while a VAMusic
 // window has focus and the desktop binds the key instead (see `action_from_args` in hotkeys.rs).
 
 // Our key tokens (`canonicalKeyFromCode`, plus the arrow names the Rust defaults use) to the xkb

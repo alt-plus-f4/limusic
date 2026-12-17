@@ -51,7 +51,7 @@ pub fn proxy() -> Option<&'static str> {
 /// only hands a host and port.
 ///
 /// The webviews load the artwork and the sign-in page themselves, so before this the setting never
-/// reached them and the images broke behind a proxy that only Limusic knew about (#465).
+/// reached them and the images broke behind a proxy that only VAMusic knew about (#465).
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn webview_proxy() -> Option<tauri::Url> {
     static URL: OnceLock<Option<tauri::Url>> = OnceLock::new();

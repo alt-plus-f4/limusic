@@ -19,7 +19,9 @@
 		ArrowDown01Icon,
 		PreferenceVerticalIcon,
 		GoBackward15SecIcon,
-		GoForward15SecIcon
+		GoForward15SecIcon,
+		FullScreenIcon,
+		PictureInPictureOnIcon
 	} from '@hugeicons/core-free-icons';
 	import LogoMark from './LogoMark.svelte';
 	import { fade } from 'svelte/transition';
@@ -37,6 +39,7 @@
 		skipBy,
 		toggleMute,
 		toggleNowPlayingRating,
+		toast,
 		ui,
 		wheelVolume
 	} from '$lib/player.svelte';
@@ -166,6 +169,19 @@
 	// what's left of it once it's minimised, so it's the way back in. Deliberately no pointer
 	// cursor, because this is the whole bar, not a button, and every real button keeps its own click.
 	// Settings can switch it off for whoever keeps tripping it on a missed control.
+	// 'mini' reopens at whatever size it was left at; the widget's own lyrics button switches.
+	async function openMode(id: 'full' | 'mini') {
+		if (id === 'full') {
+			ui.fullscreenOpen = true;
+			return;
+		}
+		try {
+			await api.openMini();
+		} catch (e) {
+			toast.error(String(e));
+		}
+	}
+
 	function onBarClick(e: MouseEvent) {
 		if (!appearance.emptyClickTogglesPlayer || pressedControl || isControl(e.target)) return;
 		np.open = !np.open;
@@ -185,25 +201,39 @@
 	<!-- Now playing. data-ctx: right-clicking the cover or the title opens the ⋮ menu for the track
 	     that's playing (not the buttons beside them — those keep their own meaning). -->
 	<div class="flex min-w-0 flex-1 items-center gap-3" data-ctx>
-		{#key playback.now?.videoId}
-			{#if playback.now?.thumbnail}
-				<img
-					data-player-art
-					src={thumb(playback.now.thumbnail, 120)}
-					alt=""
-					style="max-width:none"
-					class="h-12 w-12 shrink-0 rounded-lg object-cover"
-					in:fade={{ duration: 250 }}
-				/>
-			{:else}
-				<div
-					data-player-art
-					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground/20"
-				>
-					<LogoMark class="size-3/4" />
-				</div>
-			{/if}
-		{/key}
+		<!-- Apple Music style: clicking the cover opens the mini player (at the size it was last
+		     left: artwork only, or with lyrics). Hover shows the picture-in-picture glyph. -->
+		<button
+			class="group/art relative h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-lg shadow-md shadow-black/20 transition-transform hover:scale-[1.04] active:scale-95"
+			onclick={() => openMode('mini')}
+			aria-label={t('player.mini_player')}
+			title={t('player.mini_player')}
+		>
+			{#key playback.now?.videoId}
+				{#if playback.now?.thumbnail}
+					<img
+						data-player-art
+						src={thumb(playback.now.thumbnail, 120)}
+						alt=""
+						style="max-width:none"
+						class="h-12 w-12 object-cover"
+						in:fade={{ duration: 250 }}
+					/>
+				{:else}
+					<div
+						data-player-art
+						class="flex h-12 w-12 items-center justify-center bg-muted text-muted-foreground/20"
+					>
+						<LogoMark class="size-3/4" />
+					</div>
+				{/if}
+			{/key}
+			<span
+				class="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 backdrop-blur-[2px] transition-opacity group-hover/art:opacity-100"
+			>
+				<HugeiconsIcon icon={PictureInPictureOnIcon} class="h-4 w-4" />
+			</span>
+		</button>
 		<div class="min-w-0">
 			<div class="flex items-center gap-1.5">
 				{#snippet title()}
@@ -522,6 +552,15 @@
 					<HugeiconsIcon icon={Comment01Icon} class="h-5 w-5" />
 				</Button>
 			{/if}
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				onclick={() => openMode('full')}
+				aria-label={t('player.fullscreen_player')}
+				title={t('player.fullscreen_player')}
+			>
+				<HugeiconsIcon icon={FullScreenIcon} class="h-5 w-5" />
+			</Button>
 			<Button
 				variant={queueOpen ? 'secondary' : 'ghost'}
 				size="icon-sm"

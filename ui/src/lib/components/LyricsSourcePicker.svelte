@@ -236,7 +236,7 @@
 	}
 
 	// --- Votes and reports ------------------------------------------------------------------------
-	// For the lyric Limusic has live, when that is the one on screen. No sign-in: the first vote or
+	// For the lyric VAMusic has live, when that is the one on screen. No sign-in: the first vote or
 	// report makes an anonymous account, silently, as the first submit does.
 	const rateable = $derived(
 		lyrics?.provider === 'limusic' && (limusic.available || limusic.signedIn) && !api.isLocalId(track.videoId)
@@ -563,7 +563,7 @@
 		{/if}
 
 		{#if rateable && (ratingLoading || (rating && !rating.own))}
-			<!-- Votes and reports on Limusic's lyric. The same row and pill as Timing above it. -->
+			<!-- Votes and reports on VAMusic's lyric. The same row and pill as Timing above it. -->
 			<div class="border-t">
 				<div class="flex items-center gap-3 px-4 py-3">
 					<HugeiconsIcon icon={StarIcon} class="h-4 w-4 shrink-0 text-muted-foreground" />

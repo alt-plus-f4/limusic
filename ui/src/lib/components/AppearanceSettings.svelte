@@ -1029,7 +1029,7 @@
 
 {#snippet appIconButtons()}
 	<div class="flex shrink-0 items-center gap-2">
-		<img src={appIcon.src} alt="" class="size-7 rounded" />
+		<img src={appIcon.src} alt="" class="size-7 rounded-full object-cover" />
 		<Button variant="outline" size="sm" onclick={pickAppIcon}>{t('settings.themes.app_icon_pick')}</Button>
 		<Button variant="ghost" size="sm" onclick={resetAppIcon}>{t('common.reset')}</Button>
 	</div>

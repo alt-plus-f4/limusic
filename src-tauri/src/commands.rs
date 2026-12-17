@@ -1002,7 +1002,7 @@ pub async fn open_mini(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 /// Swap back. Same path as the tray, so the widget and the tray can't disagree about what
-/// "show Limusic" means.
+/// "show VAMusic" means.
 #[tauri::command]
 pub async fn close_mini(app: tauri::AppHandle) -> Result<(), String> {
     crate::tray::show_main(&app);
@@ -3261,7 +3261,7 @@ pub fn lyrics_romanize(mut lyrics: crate::lyrics::Lyrics) -> crate::lyrics::Lyri
     lyrics
 }
 
-/// What Limusic Lyrics offers: `anonymous` gates contributing, `providers` are the identities that
+/// What VAMusic Lyrics offers: `anonymous` gates contributing, `providers` are the identities that
 /// can be linked.
 #[tauri::command]
 pub async fn limusic_providers() -> crate::limusic::Providers {
@@ -3313,7 +3313,7 @@ pub async fn limusic_live_revision(state: St<'_>, video_id: String) -> Result<Op
     crate::limusic::live_revision(&crate::lyrics::filed_id(&state, &video_id)).await
 }
 
-/// The votes on the lyric Limusic has live for the song, this account's own, and whether the lyric
+/// The votes on the lyric VAMusic has live for the song, this account's own, and whether the lyric
 /// is its own work. `None` when there is no live lyric.
 #[tauri::command]
 pub async fn limusic_lyric_state(
@@ -3468,7 +3468,7 @@ pub async fn lyrics_parse(text: String) -> Result<Vec<crate::lyrics::LyricLine>,
 
 /// Word-synced lines as an Enhanced LRC file, wherever the user picks in a save dialog. `false`
 /// when the dialog was cancelled and nothing was written. The lyrics footer offers it on the
-/// user's own Limusic lyric only (`LyricsFileButton.svelte`).
+/// user's own VAMusic lyric only (`LyricsFileButton.svelte`).
 #[tauri::command]
 pub async fn save_synced_lyrics(
     app: tauri::AppHandle,
@@ -3544,7 +3544,7 @@ pub async fn backup_manifest(path: String) -> Result<crate::backup::Manifest, St
 /// Put the ticked sections back, and answer the webview preferences to write when Settings was one
 /// of them. Most of what a restore lands is read once, at startup: the cookie and identity, the
 /// scrobbler's key, the Discord card, the scrobble rules, the Shortcuts, autostart, the Listen
-/// Together options and the proxy. The dialog starts Limusic again afterwards, so all of them read
+/// Together options and the proxy. The dialog starts VAMusic again afterwards, so all of them read
 /// the restored rows instead of this session trying to re-read each one in place.
 #[tauri::command]
 pub async fn backup_restore(
@@ -3637,7 +3637,7 @@ pub async fn release_notes() -> Result<Vec<ReleaseNote>, String> {
     }
     let releases: Vec<GhRelease> = crate::http::client()
         .get("https://api.github.com/repos/alt-plus-f4/limusic/releases?per_page=20")
-        .header("User-Agent", concat!("Limusic/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("VAMusic/", env!("CARGO_PKG_VERSION")))
         .header("Accept", "application/vnd.github+json")
         .timeout(std::time::Duration::from_secs(15))
         .send()

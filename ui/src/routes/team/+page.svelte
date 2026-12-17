@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The lyrics team, for admins and review leads: who reviews Limusic Lyrics, how each one reviews,
+	// The lyrics team, for admins and review leads: who reviews VAMusic Lyrics, how each one reviews,
 	// who could, and bans. Staff first, then the contributors with points, best record first, so a
 	// reviewer is picked from their work. A lead only makes and removes reviewers. A change shows at
 	// once and goes back if the service refuses it.

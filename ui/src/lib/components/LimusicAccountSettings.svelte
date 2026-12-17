@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Contributing to Limusic Lyrics (see `limusic.rs`). One card that says who you are here:
+	// Contributing to VAMusic Lyrics (see `limusic.rs`). One card that says who you are here:
 	// nobody yet, anonymous, or a linked account with its name, avatar and points. Linking Discord
 	// or GitHub is optional, so it is shown as what it gives and the one thing it reads. While a
 	// link waits for the browser, the card is the code its confirm page shows.

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appIcon } from '$lib/appicon.svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { scale } from 'svelte/transition';
@@ -150,10 +151,16 @@
 		'lg:w-60'
 	)}"
 >
-	<div class="flex items-center justify-center px-2 py-2 {wide('lg:justify-between')}">
-		<span class="hidden font-heading text-lg font-bold tracking-tight {wide('lg:block')}">Limusic</span>
+	<div class="flex items-center justify-center gap-2 px-2 py-2 {wide('lg:justify-between lg:px-0.5')}">
+		<span class="hidden min-w-0 items-center gap-2 {wide('lg:flex')}">
+			<img src={appIcon.src} alt="" class="size-7 shrink-0 rounded-full object-cover shadow-md ring-2 ring-primary/40" />
+			<span
+				class="truncate bg-gradient-to-r from-primary to-[color-mix(in_oklab,var(--primary)_45%,var(--foreground))] bg-clip-text font-heading text-[1.05rem] font-bold tracking-tight text-transparent"
+				>VAMusic</span
+			>
+		</span>
 		<!-- Column on the 64px rail (two buttons don't fit side by side), a row only when wide (#886). -->
-		<div class="flex flex-col items-center gap-1 {wide('lg:flex-row')}">
+		<div class="flex shrink-0 flex-col items-center gap-1 {wide('lg:flex-row lg:gap-0')}">
 			<Button
 				variant="ghost"
 				size="icon-sm"

@@ -9,12 +9,12 @@
 
 	/**
 	 * "Save as LRC file", in the lyrics footer (#772): the lyric on screen, word by word, as a file
-	 * for other players and editors. Only on the user's own Limusic lyric: the app doesn't hand out
+	 * for other players and editors. Only on the user's own VAMusic lyric: the app doesn't hand out
 	 * a provider's lyrics, or another contributor's, as a file. Styled like the footer's other icons.
 	 */
 	let { lyrics, track }: { lyrics: api.Lyrics | null; track: api.LyricsTrack } = $props();
 
-	/** Could be this account's, so worth asking the service: a community lyric (one Limusic
+	/** Could be this account's, so worth asking the service: a community lyric (one VAMusic
 	 *  mirrored from a provider has `via` and no author), and for a linked account one that credits
 	 *  its handle. The service credits no anonymous account, so for one of those every community
 	 *  lyric is asked about. Everyone else asks nothing. */

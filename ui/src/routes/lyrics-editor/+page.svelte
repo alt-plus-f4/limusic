@@ -332,7 +332,7 @@
 		} catch {
 			start = { lyrics: null, base_revision: null };
 		}
-		// A new start may carry a newer live revision: Limusic's old answer would undo it.
+		// A new start may carry a newer live revision: VAMusic's old answer would undo it.
 		found = {};
 		load++;
 	}

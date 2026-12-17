@@ -3872,7 +3872,7 @@ impl AppState {
             && self.db.get_setting("track_notifications").as_deref() == Some("true")
         {
             // A gapless advance or a Listen Together host's change started on its own, so with the
-            // opt-in it notifies even with Limusic in front (#94). Ceiling: the rare non-primed
+            // opt-in it notifies even with VAMusic in front (#94). Ceiling: the rare non-primed
             // advance at track end comes through `start_current` like a user's pick, and stays
             // background-only.
             let even_focused = matches!(stream_client, "gapless" | "listen-together")

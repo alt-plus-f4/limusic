@@ -1254,7 +1254,7 @@
 							</div>
 						</section>
 					{:else if tab === 'contributing'}
-						<!-- Limusic Lyrics: who you are there, and how lyrics get added. Its own tab: as a
+						<!-- VAMusic Lyrics: who you are there, and how lyrics get added. Its own tab: as a
 						     section at the bottom of Playback nobody found it. -->
 						<section class={GROUP}>
 							<h3 class={LABEL}>{t('limusic.account')}</h3>
@@ -1370,7 +1370,7 @@
 							class="mb-7 rounded-xl border bg-gradient-to-br from-primary/8 to-transparent px-4 py-4"
 						>
 							<div class="flex items-center gap-2">
-								<span class="font-heading text-lg font-bold">Limusic</span>
+								<span class="font-heading text-lg font-bold">VAMusic</span>
 								{#if version}
 									<span
 										class="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold text-primary"

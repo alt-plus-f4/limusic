@@ -1393,13 +1393,13 @@ export interface Lyrics {
 	pinned: boolean;
 	/** Timing nudge in ms, positive = lyrics later. */
 	offset_ms: number;
-	/** Limusic's revision of the lyric. Absent from every other source. */
+	/** VAMusic's revision of the lyric. Absent from every other source. */
 	revision?: number;
-	/** Who synced a community lyric on Limusic, oldest first. Absent everywhere else. */
+	/** Who synced a community lyric on VAMusic, oldest first. Absent everywhere else. */
 	authors?: string[];
-	/** The provider Limusic mirrored the lyric from ("Boidu"). Absent everywhere else. */
+	/** The provider VAMusic mirrored the lyric from ("Boidu"). Absent everywhere else. */
 	via?: string;
-	/** Limusic's names for the singers (#768): one goes above the first line of each turn.
+	/** VAMusic's names for the singers (#768): one goes above the first line of each turn.
 	 *  Absent when it names nobody, and from every other source. */
 	singers?: Singers;
 }
@@ -1456,7 +1456,7 @@ export const lyricsWordReadings = (lines: string[][]) =>
 /** `lyrics` with the romanization the player would add, timed by the words where it can be: the
  *  lyric editor's preview. */
 export const lyricsRomanize = (lyrics: Lyrics) => invoke<Lyrics>('lyrics_romanize', { lyrics });
-// --- Limusic Lyrics account (`limusic.rs`) ---
+// --- VAMusic Lyrics account (`limusic.rs`) ---
 export interface LimusicAccount {
 	/** Null while the account is anonymous: it has no public name. */
 	handle: string | null;
@@ -1497,11 +1497,11 @@ export const limusicSignOut = () => invoke<void>('limusic_sign_out');
 export const limusicMe = () => invoke<LimusicAccount | null>('limusic_me');
 /** Rejects with the service's code: `taken`, `invalid`, `rate_limited`, `unauthorized`. */
 export const limusicRename = (handle: string) => invoke<LimusicAccount>('limusic_rename', { handle });
-/** A cached lyric was replaced behind the one on screen (a newer Limusic revision, or Limusic has
+/** A cached lyric was replaced behind the one on screen (a newer VAMusic revision, or VAMusic has
  *  the song now, or its lyric was taken down). The payload is the video id: ask again. */
 export const onLyricsUpdated = (cb: (videoId: string) => void): Promise<UnlistenFn> =>
 	listen<string>('lyrics-updated', (e) => cb(e.payload));
-/** The lyric Limusic has live for a song: its votes, mine, and whether it is my own work. */
+/** The lyric VAMusic has live for a song: its votes, mine, and whether it is my own work. */
 export interface LimusicLyricState {
 	revision: number;
 	up: number;
