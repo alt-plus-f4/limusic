@@ -109,8 +109,8 @@ BUNDLE="${1:-target/release/bundle/appimage}"
 APPDIR="$(readlink -f "$BUNDLE/VAMusic.AppDir" 2>/dev/null || true)"
 [ -n "$APPDIR" ] && [ -d "$APPDIR" ] || {
   echo "no AppDir at $BUNDLE/VAMusic.AppDir — run \`cargo tauri build --bundles appimage\` first"; exit 1; }
-APPIMAGE="$(ls "$BUNDLE"/limusic_*.AppImage 2>/dev/null | head -1 || true)"
-[ -n "$APPIMAGE" ] || { echo "no limusic_*.AppImage in $BUNDLE"; exit 1; }
+APPIMAGE="$(ls "$BUNDLE"/*_*.AppImage 2>/dev/null | head -1 || true)"
+[ -n "$APPIMAGE" ] || { echo "no *_*.AppImage in $BUNDLE"; exit 1; }
 APPIMAGE="$(readlink -f "$APPIMAGE")"
 
 # Libraries that must come from the HOST, never from us. Bundling one of these shadows the host's

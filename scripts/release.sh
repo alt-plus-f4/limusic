@@ -216,13 +216,13 @@ else
     echo "ERROR: the rpm build failed, but $TAG is already published and CI is building the rest." >&2
     echo "       Fix it, then attach the rpm by hand:" >&2
     echo "         scripts/rpm-fedora.sh $VERSION" >&2
-    echo "         gh release upload $TAG target/fedora/release/bundle/rpm/limusic-$VERSION-*.rpm --clobber --repo $REPO" >&2
+    echo "         gh release upload $TAG target/fedora/release/bundle/rpm/*-$VERSION-*.rpm --clobber --repo $REPO" >&2
     exit 1
   fi
 
   # Pin to $VERSION — a stale bundle from a previous build otherwise sorts first and gets shipped
   # (e.g. an old 0.1.1 rpm uploaded to the 0.1.2 release).
-  RPM="$(ls target/fedora/release/bundle/rpm/limusic-${VERSION}-*.rpm 2>/dev/null | head -1)"
+  RPM="$(ls target/fedora/release/bundle/rpm/*-${VERSION}-*.rpm 2>/dev/null | head -1)"
   [ -n "$RPM" ] || die "no rpm for $VERSION in target/fedora/release/bundle/rpm"
   # The rpm requires only what tauri.conf.json lists, and the binary links OpenSSL by soname (reqwest's
   # native-tls, switched on by rustypipe-botguard). Fedora 45 moved libssl.so.3 out of the default

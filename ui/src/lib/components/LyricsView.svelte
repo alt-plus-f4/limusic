@@ -93,9 +93,10 @@
 	let {
 		expanded = false,
 		compact = false,
+		apple = false,
 		missing = $bindable(false),
 		preview
-	}: { expanded?: boolean; compact?: boolean; missing?: boolean; preview?: api.Lyrics } = $props();
+	}: { expanded?: boolean; compact?: boolean; apple?: boolean; missing?: boolean; preview?: api.Lyrics } = $props();
 
 	let lyrics = $state<api.Lyrics | null>(null);
 	let loading = $state(true);
@@ -123,6 +124,16 @@
 	const wholeLine = $derived(appearance.lyricsWholeLine);
 	const animateSynced = $derived(enhanced && appearance.enhancedLyricsLineSync);
 	const reducedMotion = new MediaQuery('prefers-reduced-motion: reduce');
+	// Apple mode: a small overshoot as lines land, and depth of field around the sung line.
+	const APPLE_EASE = 'cubic-bezier(0.3, 1.25, 0.45, 1)';
+	/** Blur grows with distance from the active line, capped so far lines stay legible shapes.
+	 *  Off while browsing by hand, with reduced motion, and for the active line itself. */
+	function depth(i: number, active: boolean): string {
+		const base = 'transition: color .5s, opacity .5s, scale .6s cubic-bezier(0.3,1.25,0.45,1), filter .5s ease-out;';
+		if (active || browsing || reducedMotion.current || activeIndex < 0) return `${base} filter: none;`;
+		const blur = Math.min(Math.abs(i - activeIndex) * (compact ? 0.55 : 0.8), compact ? 2.2 : 3.2);
+		return `${base} filter: blur(${blur.toFixed(2)}px);`;
+	}
 	// Nothing to resize on an instrumental or a song with no lyrics at all.
 	const canResize = $derived(!!lyrics && !lyrics.instrumental);
 	/** "115%". Locale formatting, so no i18n key and no `%` to place. */
@@ -246,7 +257,13 @@
 	// Tracked via input events, not `scroll`, so our own scrolls don't trip it.
 	let userScrollUntil = 0;
 	let hasScrolled = false;
+	// Apple Music clears the depth blur while you read around by hand, and brings it back after.
+	let browsing = $state(false);
+	let browseTimer: ReturnType<typeof setTimeout>;
 	function onUserScroll() {
+		browsing = true;
+		clearTimeout(browseTimer);
+		browseTimer = setTimeout(() => (browsing = false), 3000);
 		userScrollUntil = Date.now() + 3000;
 	}
 
@@ -321,7 +338,8 @@
 			gliding.push(
 				row.animate([{ translate: `0 ${shift}px` }, { translate: '0 0' }], {
 					duration: base + (scrollMs(rel, ahead) - base) * stagger,
-					easing: SCROLL_EASE,
+					// Apple's lines settle with a touch of spring: a slight overshoot, then rest.
+					easing: apple ? APPLE_EASE : SCROLL_EASE,
 					composite: 'add'
 				})
 			);
@@ -580,15 +598,24 @@
 				<button
 					data-line={i}
 					onclick={() => seekTo(line)}
-					class="block w-full cursor-pointer font-heading font-bold leading-snug transition-[color,opacity,scale] duration-500 ease-[cubic-bezier(0.2,0.7,0.3,1)] hover:text-foreground hover:opacity-100 dark:hover:opacity-100
+					class="block w-full cursor-pointer font-heading font-bold leading-snug transition-[color,opacity,scale] duration-500 ease-[cubic-bezier(0.2,0.7,0.3,1)] hover:text-foreground hover:opacity-100 dark:hover:opacity-100 hover:[filter:none]!
 						{v?.far ? 'origin-right text-right' : 'origin-left text-left'}
 						{duet && expanded ? (v?.far ? 'pl-[14%]' : 'pr-[14%]') : ''}
-						{expanded ? 'py-3 text-[1.875em]' : compact ? 'py-1 text-[0.875em]' : 'py-2 text-[1.25em]'}
+						{apple
+						? expanded
+							? 'py-4 text-[2.1em] tracking-tight'
+							: compact
+								? 'py-1.5 text-[1.35em] tracking-tight'
+								: 'py-2.5 text-[1.5em] tracking-tight'
+						: expanded ? 'py-3 text-[1.875em]' : compact ? 'py-1 text-[0.875em]' : 'py-2 text-[1.25em]'}
 						{isActive
 						? 'text-foreground motion-safe:scale-100'
-						: isPast
-							? 'text-muted-foreground opacity-55 motion-safe:scale-[0.96] dark:opacity-40'
-							: 'text-muted-foreground opacity-90 motion-safe:scale-[0.96] dark:opacity-70'}"
+						: apple
+							? `text-foreground motion-safe:scale-[0.95] ${browsing ? 'opacity-60' : isPast ? 'opacity-25' : 'opacity-35'}`
+							: isPast
+								? 'text-muted-foreground opacity-55 motion-safe:scale-[0.96] dark:opacity-40'
+								: 'text-muted-foreground opacity-90 motion-safe:scale-[0.96] dark:opacity-70'}"
+					style={apple ? depth(i, isActive) : undefined}
 				>
 					{#if turn?.[i]}
 						<!-- Whose turn it is, part of the line: it sits on the line's side, dims and scales

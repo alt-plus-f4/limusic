@@ -23,11 +23,17 @@ use crate::state::AppState;
 
 pub const LABEL: &str = "mini";
 
-/// Logical sizes of the widget, Apple Music style: "full" is the tall card with live lyrics under
-/// the cover, "compact" the square artwork card. Not user-resizable; the widget's lyrics button
-/// switches between the two, and the layout follows the window's height.
+/// Default logical sizes, Apple Music style: "full" is the tall card with live lyrics under the
+/// cover, "compact" the square artwork card. The window is freely resizable between MIN and MAX;
+/// the layout follows its proportions (tall shows lyrics), and the size it is left at is reused.
 const FULL: (f64, f64) = (340.0, 620.0);
 const COMPACT: (f64, f64) = (340.0, 340.0);
+const MIN: (f64, f64) = (220.0, 220.0);
+const MAX: (f64, f64) = (760.0, 1200.0);
+/// How much taller than wide the lyrics card is when the lyrics button makes it.
+const TALL: f64 = 1.8;
+/// The size it was last left at, logical `"w,h"`.
+const SIZE_KEY: &str = "mini_size";
 /// `"true"` while the user wants it compact. Sticky: the widget reopens at the size it was left.
 const COMPACT_KEY: &str = "mini_compact";
 /// Inset from the screen edge the first time it opens.
@@ -53,7 +59,9 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
             // switch. The app_id can't differ instead, GTK sets that once per process.
             .title("VAMusic Mini Player")
             .inner_size(w, h)
-            .resizable(false)
+            .resizable(true)
+            .min_inner_size(MIN.0, MIN.1)
+            .max_inner_size(MAX.0, MAX.1)
             .decorations(false)
             .transparent(true)
             .always_on_top(true)
@@ -99,8 +107,14 @@ pub fn open(app: &AppHandle) -> Result<(), String> {
 /// of the mode in the webview to disagree with this one.
 pub fn set_compact(app: &AppHandle, compact: bool) -> Result<(), String> {
     let win = app.get_webview_window(LABEL).ok_or("the mini player isn't open")?;
-    let (w, h) = if compact { COMPACT } else { FULL };
     let scale = win.scale_factor().map_err(|e| e.to_string())?;
+    // Keep the width the user dragged it to; only the shape changes, square or tall.
+    let w = win
+        .inner_size()
+        .map(|s| s.width as f64 / scale)
+        .unwrap_or(COMPACT.0)
+        .clamp(MIN.0, MAX.0);
+    let h = if compact { w } else { (w * TALL).min(MAX.1) };
     let new = PhysicalSize::new((w * scale).round() as u32, (h * scale).round() as u32);
     // Read before the resize: afterwards the old size may already be gone.
     let to = match (win.outer_position(), win.outer_size(), win.current_monitor()) {
@@ -120,10 +134,16 @@ pub fn set_compact(app: &AppHandle, compact: bool) -> Result<(), String> {
 
 /// The size to open at: whichever the user left it at.
 fn size(app: &AppHandle) -> (f64, f64) {
-    let compact = app
-        .try_state::<Arc<AppState>>()
-        .and_then(|s| s.db.get_setting(COMPACT_KEY))
-        .is_some_and(|v| v == "true");
+    let state = app.try_state::<Arc<AppState>>();
+    let saved = state.as_ref().and_then(|s| s.db.get_setting(SIZE_KEY)).and_then(|v| {
+        let (w, h) = v.split_once(',')?;
+        let (w, h): (f64, f64) = (w.trim().parse().ok()?, h.trim().parse().ok()?);
+        (w.is_finite() && h.is_finite()).then(|| (w.clamp(MIN.0, MAX.0), h.clamp(MIN.1, MAX.1)))
+    });
+    if let Some(s) = saved {
+        return s;
+    }
+    let compact = state.and_then(|s| s.db.get_setting(COMPACT_KEY)).is_some_and(|v| v == "true");
     if compact {
         COMPACT
     } else {
@@ -162,6 +182,13 @@ pub fn save_position(app: &AppHandle) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
     if let (Ok(p), Some(state)) = (w.outer_position(), app.try_state::<Arc<AppState>>()) {
         state.db.set_setting(POS_KEY, &format!("{},{}", p.x, p.y));
+    }
+    if let (Ok(sz), Ok(scale), Some(state)) =
+        (w.inner_size(), w.scale_factor(), app.try_state::<Arc<AppState>>())
+    {
+        let (lw, lh) = (sz.width as f64 / scale, sz.height as f64 / scale);
+        state.db.set_setting(SIZE_KEY, &format!("{lw:.0},{lh:.0}"));
+        state.db.set_setting(COMPACT_KEY, if lh > lw * 1.25 { "false" } else { "true" });
     }
 }
 

@@ -290,7 +290,7 @@
 				in:fade={{ duration: 350, delay: 150 }}
 				style="mask-image:linear-gradient(to bottom,transparent 0,#000 18%,#000 78%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 18%,#000 78%,transparent 100%)"
 			>
-				<LyricsView expanded />
+				<LyricsView expanded apple />
 			</div>
 		{/if}
 	</div>

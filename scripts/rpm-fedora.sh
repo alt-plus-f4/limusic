@@ -26,4 +26,4 @@ podman run --rm -v "$PWD:$PWD" -v "$keys:$keys:ro" -v limusic-rpm-cargo:/root/.c
   -e TAURI_SIGNING_PRIVATE_KEY -e TAURI_SIGNING_PRIVATE_KEY_PASSWORD \
   limusic-rpm-fedora bash -euo pipefail -c "
     cargo tauri build --bundles rpm --config '{\"build\":{\"beforeBuildCommand\":\"\"}}'
-    rpm -qpR target/fedora/release/bundle/rpm/limusic-$VERSION-*.rpm > target/fedora/rpm-requires.txt"
+    rpm -qpR target/fedora/release/bundle/rpm/*-$VERSION-*.rpm > target/fedora/rpm-requires.txt"

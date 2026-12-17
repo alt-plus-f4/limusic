@@ -26,6 +26,7 @@
 	} from '@hugeicons/core-free-icons';
 	import LogoMark from './LogoMark.svelte';
 	import { fade } from 'svelte/transition';
+	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import * as api from '$lib/api';
 	import {
 		playback,
@@ -54,9 +55,34 @@
 	const episode = $derived(!!playback.now?.isEpisode);
 	const likeable = $derived(!!now && !api.isLocalId(now.videoId));
 
-	// Zoom never applies to this window, so CSS pixels are the logical size Rust set.
+	// Zoom never applies to this window, so CSS pixels are its logical size. The window is freely
+	// resizable; like Apple's, it shows lyrics once it is clearly taller than wide.
 	let height = $state(window.innerHeight);
-	const lyrics = $derived(height > 440);
+	let width = $state(window.innerWidth);
+	const lyrics = $derived(height > width * 1.25);
+	// Bigger window, bigger type: the lyrics scale with the card instead of staying mini-sized.
+	const lyricScale = $derived(Math.min(1.6, Math.max(0.85, width / 340)));
+
+	// Undecorated, so the edges are ours to provide: invisible strips that hand the press to the
+	// window manager's resize. Above the drag region, which would otherwise take the press.
+	const appWindow = getCurrentWindow();
+	type Edge = 'North' | 'South' | 'East' | 'West' | 'NorthEast' | 'NorthWest' | 'SouthEast' | 'SouthWest';
+	function resize(e: MouseEvent, dir: Edge) {
+		if (e.button !== 0) return;
+		e.preventDefault();
+		e.stopPropagation();
+		appWindow.startResizeDragging(dir).catch(() => {});
+	}
+	const edges: { dir: Edge; cls: string }[] = [
+		{ dir: 'North', cls: 'inset-x-4 top-0 h-1.5 cursor-ns-resize' },
+		{ dir: 'South', cls: 'inset-x-4 bottom-0 h-1.5 cursor-ns-resize' },
+		{ dir: 'West', cls: 'inset-y-4 left-0 w-1.5 cursor-ew-resize' },
+		{ dir: 'East', cls: 'inset-y-4 right-0 w-1.5 cursor-ew-resize' },
+		{ dir: 'NorthWest', cls: 'left-0 top-0 size-4 cursor-nwse-resize' },
+		{ dir: 'NorthEast', cls: 'right-0 top-0 size-4 cursor-nesw-resize' },
+		{ dir: 'SouthWest', cls: 'bottom-0 left-0 size-4 cursor-nesw-resize' },
+		{ dir: 'SouthEast', cls: 'bottom-0 right-0 size-4 cursor-nwse-resize' }
+	];
 	// "Compact" in Rust is the artwork-only card; a failed resize leaves the layout as it was.
 	const setLyrics = (on: boolean) => api.setMiniCompact(!on).catch(() => {});
 
@@ -92,7 +118,7 @@
 		'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/30 text-white/85 backdrop-blur-md transition hover:bg-black/50 hover:text-white';
 </script>
 
-<svelte:window bind:innerHeight={height} />
+<svelte:window bind:innerHeight={height} bind:innerWidth={width} />
 
 {#snippet seekBar()}
 	{#if now?.live}
@@ -189,6 +215,11 @@
 	data-tauri-drag-region="deep"
 	class="group relative flex h-screen w-screen select-none flex-col overflow-hidden rounded-[22px] bg-neutral-950 text-white"
 >
+	{#each edges as edge (edge.dir)}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="absolute z-50 {edge.cls}" onmousedown={(e) => resize(e, edge.dir)}></div>
+	{/each}
+
 	<!-- The blurred cover: the room every control sits in. Keyed so a track change cross-fades. -->
 	{#key now?.videoId}
 		{#if art}
@@ -257,9 +288,10 @@
 		<!-- White lyrics on the blurred cover: re-scope the theme tokens LyricsView paints with. -->
 		<div
 			class="mini-lyrics relative flex min-h-0 flex-1 flex-col overflow-hidden px-3"
+			style:zoom={lyricScale}
 			style="mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 82%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 82%,transparent 100%)"
 		>
-			<LyricsView compact />
+			<LyricsView compact apple />
 		</div>
 
 		<div class="relative flex flex-col gap-2 px-5 pb-4 pt-1">
